@@ -84,6 +84,15 @@ docker compose exec postgres psql -U demo -d tickets -c \
 The `baseline` scenario stays clean — no payment error spike, no double-booking — which is useful for a
 before/after story once the bug is fixed.
 
+> **Flash-sale semantics:** the error burst is front-loaded. Because the seat pool is tiny, the contested
+> seats sell out (and oversell) in the opening moments of the run — exactly like a flash sale. Reset
+> between runs to repeat the demo:
+>
+> ```bash
+> docker compose exec postgres psql -U demo -d tickets -c \
+>   "TRUNCATE bookings; UPDATE seats SET status='available', version=0;"
+> ```
+
 ## Deploying to EC2 + full Dynatrace instrumentation
 
 See **[DEPLOY_EC2_DYNATRACE.md](DEPLOY_EC2_DYNATRACE.md)** for step-by-step deployment on a single EC2

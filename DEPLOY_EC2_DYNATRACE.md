@@ -344,6 +344,13 @@ docker compose exec postgres psql -U demo -d tickets -c \
   "SELECT seat_id, COUNT(*) FROM bookings WHERE status='confirmed' GROUP BY seat_id HAVING COUNT(*) > 1;"
 ```
 
+To repeat the demo, reset the seats between runs:
+
+```bash
+docker compose exec postgres psql -U demo -d tickets -c \
+  "TRUNCATE bookings; UPDATE seats SET status='available', version=0;"
+```
+
 ### 6.4 Verify-after-fix (optional)
 
 Hand the GitHub Issue to an AI coding agent, let it fix the race (transaction + row lock or a unique
