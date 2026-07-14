@@ -1,0 +1,19 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Java / Maven
+payment/target/
+*.class
+
+# Env / secrets
+.env
+.env.otel.bluebox-template
+
+# OS
+.DS_Store

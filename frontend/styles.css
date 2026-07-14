@@ -1,0 +1,93 @@
+:root {
+  --bg: #0f172a;
+  --panel: #1e293b;
+  --accent: #38bdf8;
+  --available: #22c55e;
+  --booked: #ef4444;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+header {
+  padding: 2rem 1.5rem 1rem;
+  border-bottom: 1px solid #334155;
+}
+
+header h1 { margin: 0; font-size: 1.8rem; }
+.subtitle { color: var(--muted); margin: 0.25rem 0 0; }
+
+main { padding: 1.5rem; max-width: 900px; margin: 0 auto; }
+
+h2 { font-size: 1.2rem; }
+
+.events {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.event-card {
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 1rem;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.event-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.event-card h3 { margin: 0 0 0.25rem; }
+.event-card p { margin: 0; color: var(--muted); }
+.event-card time { display: block; margin-top: 0.5rem; font-size: 0.85rem; color: var(--accent); }
+
+.legend { display: flex; gap: 1.25rem; color: var(--muted); font-size: 0.85rem; margin-bottom: 0.75rem; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
+.swatch.available { background: var(--available); }
+.swatch.booked { background: var(--booked); }
+
+.seats {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+  max-width: 520px;
+}
+
+.seat {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.seat.available { background: var(--available); }
+.seat.booked { background: var(--booked); cursor: not-allowed; opacity: 0.7; }
+
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(200%);
+  background: var(--panel);
+  border: 1px solid #334155;
+  padding: 0.75rem 1.25rem;
+  border-radius: 10px;
+  transition: transform 0.25s ease;
+  max-width: 90vw;
+}
+
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.ok { border-color: var(--available); }
+.toast.err { border-color: var(--booked); }

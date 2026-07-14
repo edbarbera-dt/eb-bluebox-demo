@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bluebox Tickets</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>🎟️ Bluebox Tickets</h1>
+    <p class="subtitle">Pick an event, choose a seat, check out.</p>
+  </header>
+
+  <main>
+    <section id="events-section">
+      <h2>Upcoming events</h2>
+      <div id="events" class="events"></div>
+    </section>
+
+    <section id="seats-section" hidden>
+      <h2 id="seats-title">Seats</h2>
+      <div class="legend">
+        <span><i class="swatch available"></i> available</span>
+        <span><i class="swatch booked"></i> booked</span>
+      </div>
+      <div id="seats" class="seats"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

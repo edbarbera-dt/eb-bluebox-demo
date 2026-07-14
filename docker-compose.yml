@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-demo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-demo}
+      POSTGRES_DB: ${POSTGRES_DB:-tickets}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-demo} -d ${POSTGRES_DB:-tickets}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  booking:
+    build: ./booking
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-demo}:${POSTGRES_PASSWORD:-demo}@postgres:5432/${POSTGRES_DB:-tickets}
+      OTEL_SERVICE_NAME: booking
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}
+      OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-service.namespace=bluebox-demo}
+    ports:
+      - "${BOOKING_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mock-gateway:
+    build: ./mock-gateway
+    environment:
+      PORT: 8091
+      GATEWAY_LATENCY_MS: ${GATEWAY_LATENCY_MS:-80}
+      DEDUPE_WINDOW_MS: ${DEDUPE_WINDOW_MS:-10000}
+      OTEL_SERVICE_NAME: mock-gateway
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}
+      OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-service.namespace=bluebox-demo}
+    ports:
+      - "${MOCK_GATEWAY_PORT:-8091}:8091"
+
+  payment:
+    build: ./payment
+    environment:
+      PAYMENT_PORT: 8090
+      MOCK_GATEWAY_URL: http://mock-gateway:8091
+      OTEL_SERVICE_NAME: payment
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}
+      OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-service.namespace=bluebox-demo}
+    ports:
+      - "${PAYMENT_PORT:-8090}:8090"
+    depends_on:
+      - mock-gateway
+
+  gateway:
+    build: ./gateway
+    environment:
+      PORT: 8080
+      BOOKING_URL: http://booking:8000
+      PAYMENT_URL: http://payment:8090
+      TICKET_PRICE: ${TICKET_PRICE:-49.5}
+      OTEL_SERVICE_NAME: gateway
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}
+      OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-service.namespace=bluebox-demo}
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      - booking
+      - payment
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-8081}:80"
+    depends_on:
+      - gateway
+
+volumes:
+  pgdata:
