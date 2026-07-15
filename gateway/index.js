@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
+const { logInfo, logError } = require('./otel-log');
 
 const app = express();
 app.use(cors());
@@ -64,8 +65,8 @@ app.post('/bookings', async (req, res, next) => {
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error(err.message);
+  logError(err.message);
   res.status(502).json({ error: 'upstream_error', detail: err.message });
 });
 
-app.listen(PORT, () => console.log(`gateway listening on ${PORT}`));
+app.listen(PORT, () => logInfo(`gateway listening on ${PORT}`));

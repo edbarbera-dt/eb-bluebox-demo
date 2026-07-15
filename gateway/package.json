@@ -5,11 +5,19 @@
   "description": "Public booking API — thin orchestration over booking and payment services",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node --require ./instrumentation.js index.js"
   },
   "dependencies": {
     "axios": "^1.7.7",
     "cors": "^2.8.5",
-    "express": "^4.21.0"
+    "express": "^4.21.0",
+    "@opentelemetry/api-logs": "^0.220.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.78.0",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.220.0",
+    "@opentelemetry/exporter-metrics-otlp-http": "^0.220.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.220.0",
+    "@opentelemetry/sdk-logs": "^0.220.0",
+    "@opentelemetry/sdk-metrics": "^2.9.0",
+    "@opentelemetry/sdk-node": "^0.220.0"
   }
 }

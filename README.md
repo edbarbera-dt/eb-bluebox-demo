@@ -26,7 +26,12 @@ frontend (nginx)  ──►  gateway (Node/Express)  ──►  booking (Python/
 
 ```bash
 cp .env.example .env
-docker compose up -d --build
+# fill in OTEL_EXPORTER_OTLP_ENDPOINT / OTEL_EXPORTER_OTLP_HEADERS from your
+# Bluebox workspace Setup page ("Reveal token") before starting, or leave
+# blank to run without telemetry.
+scripts/dev-up.sh -d   # wraps `docker compose up --build`, also stamps
+                       # vcs.repository.url.full / vcs.ref.head.revision
+                       # into OTEL_RESOURCE_ATTRIBUTES for Bluebox correlation
 ```
 
 Then open the UI at `http://<host>:8081` and the API at `http://<host>:8080`.
@@ -101,13 +106,29 @@ that dual-exports to your Dynatrace tenant and Bluebox.
 
 ## Bluebox instrumentation
 
-> _Fill this in after running `bluebox setup`._
->
-> 1. `curl -fsSL https://app.bluebox.ai/install.sh | bash` → runs `bluebox setup`.
-> 2. Authenticate GitHub and connect **this** repository (Bluebox = one repo per workspace).
-> 3. In your coding agent: _"Add OpenTelemetry to this project — use the Bluebox instrumentation skill."_
-> 4. Retrieve the OTLP endpoint (`bluebox otlp-endpoint`) and ingest token; wire them into the collector /
->    services (see the deploy guide).
-> 5. Redeploy, run `loadtest/oversell.js`, then open an Investigation in Bluebox.
->
-> _(Notes, workspace URL, token handling, and screenshots go here.)_
+`gateway`, `booking`, `payment`, and `mock-gateway` export traces, logs, and metrics directly to
+Bluebox over OTLP/HTTP (`frontend` is a static browser app and is intentionally not instrumented —
+see the capability boundaries in the `bluebox-otel-instrumentation` skill).
+
+| Service        | Mechanism                                                                 |
+|----------------|-----------------------------------------------------------------------------|
+| `gateway`      | `@opentelemetry/sdk-node` + `auto-instrumentations-node`, loaded via `node --require ./instrumentation.js` |
+| `mock-gateway` | Same as `gateway`                                                            |
+| `booking`      | `opentelemetry-distro`, run via `opentelemetry-instrument uvicorn ...`       |
+| `payment`      | OpenTelemetry Java agent (`-javaagent:/app/otel-javaagent.jar`)              |
+
+Setup:
+
+1. In Bluebox: Setup page → **Reveal token**.
+2. In `.env`, set `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` (the exact header
+   value Bluebox shows you). Both are git-ignored — never commit a real token.
+3. `scripts/dev-up.sh -d` to bring the stack up (stamps VCS resource attributes automatically).
+4. Run `loadtest/oversell.js` to generate traffic, then ask Bluebox:
+   `bluebox ask --service gateway --env <env> "are traces arriving for gateway?"`
+
+Metrics use delta temporality (`OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta`) —
+required for Bluebox ingest; cumulative metrics are rejected.
+
+Out of scope for this instrumentation pass (separate setup paths): browser RUM for `frontend`,
+AppSec, OneAgent deep host/process monitoring (already running on the deploy host — see
+`DEPLOY_EC2_DYNATRACE.md`), Kubernetes/host infrastructure monitoring, SLOs/dashboards/alerts.

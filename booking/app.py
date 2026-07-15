@@ -1,9 +1,21 @@
+import logging
 import os
 
 import psycopg
 from fastapi import FastAPI, HTTPException
 from psycopg.rows import dict_row
 from pydantic import BaseModel
+
+# opentelemetry-instrument (see Dockerfile CMD) attaches its OTLP log handler
+# to the root logger, but uvicorn's own loggers set propagate=False, so their
+# request/error logs never reach root. Attach the same handler directly here
+# — additive, existing uvicorn console handlers/format are untouched.
+from opentelemetry._logs import get_logger_provider
+from opentelemetry.sdk._logs import LoggingHandler
+
+_otel_log_handler = LoggingHandler(logger_provider=get_logger_provider())
+for _logger_name in ("uvicorn", "uvicorn.access", "uvicorn.error"):
+    logging.getLogger(_logger_name).addHandler(_otel_log_handler)
 
 DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgresql://demo:demo@localhost:5432/tickets"

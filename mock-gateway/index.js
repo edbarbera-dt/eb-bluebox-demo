@@ -1,4 +1,5 @@
 const express = require('express');
+const { logInfo } = require('./otel-log');
 
 const app = express();
 app.use(express.json());
@@ -42,4 +43,4 @@ app.post('/charge', async (req, res) => {
   });
 });
 
-app.listen(PORT, () => console.log(`mock-gateway listening on ${PORT}`));
+app.listen(PORT, () => logInfo(`mock-gateway listening on ${PORT}`));
