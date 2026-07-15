@@ -1,4 +1,13 @@
 services:
+  otel-collector:
+    image: ghcr.io/dynatrace/dynatrace-otel-collector/dynatrace-otel-collector:latest
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otelcol-config.yaml:/etc/otelcol/config.yaml:ro
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      DT_API_TOKEN: ${DT_API_TOKEN:-}
+
   postgres:
     image: postgres:16-alpine
     environment:
@@ -40,14 +49,22 @@ services:
       GATEWAY_LATENCY_MS: ${GATEWAY_LATENCY_MS:-80}
       DEDUPE_WINDOW_MS: ${DEDUPE_WINDOW_MS:-10000}
       OTEL_SERVICE_NAME: mock-gateway
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
       OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
       OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE: ${OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE:-delta}
       OTEL_LOGS_EXPORTER: otlp
       OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-service.namespace=bluebox-demo}
+      # OneAgent injects Node deep-monitoring (LD_PRELOAD + oneagentnode.node)
+      # into this container at exec time via host-level eBPF, independent of
+      # any env var set here — it double-patches http alongside our OTel SDK
+      # and races on export. Export to the local collector instead of Bluebox
+      # directly (see otel-collector service) so the actual internet-bound
+      # OTLP call happens from a non-Node process OneAgent doesn't patch.
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     ports:
       - "${MOCK_GATEWAY_PORT:-8091}:8091"
+    depends_on:
+      - otel-collector
 
   payment:
     build: ./payment
@@ -74,17 +91,21 @@ services:
       PAYMENT_URL: http://payment:8090
       TICKET_PRICE: ${TICKET_PRICE:-49.5}
       OTEL_SERVICE_NAME: gateway
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
       OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
       OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE: ${OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE:-delta}
       OTEL_LOGS_EXPORTER: otlp
       OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-service.namespace=bluebox-demo}
+      # See mock-gateway: export via the local otel-collector, not straight to
+      # Bluebox, to keep the internet-bound OTLP call out of this OneAgent-
+      # patched Node process.
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     ports:
       - "${GATEWAY_PORT:-8080}:8080"
     depends_on:
       - booking
       - payment
+      - otel-collector
 
   frontend:
     build: ./frontend
