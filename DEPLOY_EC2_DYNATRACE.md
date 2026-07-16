@@ -42,11 +42,11 @@ Two instrumentation paths are covered:
 - **Storage:** 30 GB gp3.
 - **Security group (inbound):**
 
-  | Port | Source        | Why                          |
-  |------|---------------|------------------------------|
-  | 22   | your IP       | SSH                          |
-  | 8080 | your IP       | gateway API                  |
-  | 8081 | your IP       | frontend UI                  |
+  | Port | Protocol   | Source        | Why                          |
+  |------|------------|---------------|------------------------------|
+  | 22   | TCP (SSH)  | your IP       | SSH                          |
+  | 8080 | TCP        | your IP       | gateway API                  |
+  | 8081 | TCP        | your IP       | frontend UI                  |
 
   Keep 8000/8090/8091/5432 **unexposed** (internal to the Docker network). Outbound 443 must be open
   (OneAgent, collector → Dynatrace and Bluebox).
