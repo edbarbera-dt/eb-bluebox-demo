@@ -29,6 +29,7 @@ services:
     build: ./booking
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-demo}:${POSTGRES_PASSWORD:-demo}@postgres:5432/${POSTGRES_DB:-tickets}
+      DEVCYCLE_SERVER_SDK_KEY: ${DEVCYCLE_SERVER_SDK_KEY:-}
       OTEL_SERVICE_NAME: booking
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}

@@ -7,6 +7,7 @@ import { check } from 'k6';
 
 const BASE = __ENV.GATEWAY_URL || 'http://localhost:8080';
 const EVENT_ID = Number(__ENV.EVENT_ID || 1);
+const DEVCYCLE_COHORT = __ENV.DEVCYCLE_COHORT || 'baseline';
 
 export const options = {
   scenarios: {
@@ -28,7 +29,13 @@ export default function () {
   const res = http.post(
     `${BASE}/bookings`,
     JSON.stringify({ seat_id: seatId, event_id: EVENT_ID, customer: `baseline-${__VU}` }),
-    { headers: { 'Content-Type': 'application/json' } },
+    {
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Demo-Cohort': DEVCYCLE_COHORT,
+      },
+      tags: { devcycle_cohort: DEVCYCLE_COHORT },
+    },
   );
 
   // 201 = booked, 409 = already taken (expected). Neither is a payment failure.

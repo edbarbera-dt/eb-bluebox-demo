@@ -34,6 +34,7 @@ app.get('/events/:id/seats', async (req, res, next) => {
 
 app.post('/bookings', async (req, res, next) => {
   const { seat_id, event_id, customer } = req.body || {};
+  const demoCohort = req.get('X-Demo-Cohort') || 'default';
   if (!seat_id || !event_id) {
     return res.status(400).json({ error: 'seat_id and event_id are required' });
   }
@@ -44,6 +45,8 @@ app.post('/bookings', async (req, res, next) => {
       seat_id,
       event_id,
       customer: customer || 'guest',
+    }, {
+      headers: { 'X-Demo-Cohort': demoCohort },
     });
 
     // Charge for the reserved seat.

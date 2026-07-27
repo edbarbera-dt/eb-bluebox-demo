@@ -1,6 +1,7 @@
 fastapi==0.115.6
 uvicorn[standard]==0.32.1
 psycopg[binary]==3.2.3
+devcycle-python-server-sdk==3.13.10
 
 # OpenTelemetry — traces + logs + metrics export to Bluebox via
 # `opentelemetry-instrument` (see Dockerfile CMD).

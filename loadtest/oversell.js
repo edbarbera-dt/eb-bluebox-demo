@@ -7,6 +7,7 @@ import { Rate } from 'k6/metrics';
 
 const BASE = __ENV.GATEWAY_URL || 'http://localhost:8080';
 const EVENT_ID = Number(__ENV.EVENT_ID || 1);
+const DEVCYCLE_COHORT = __ENV.DEVCYCLE_COHORT || 'bluebox-demo';
 const SEAT_POOL = [1, 2, 3, 4, 5];
 
 const paymentErrors = new Rate('payment_errors');
@@ -31,7 +32,13 @@ export default function () {
   const res = http.post(
     `${BASE}/bookings`,
     JSON.stringify({ seat_id: seatId, event_id: EVENT_ID, customer: `vu-${__VU}` }),
-    { headers: { 'Content-Type': 'application/json' } },
+    {
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Demo-Cohort': DEVCYCLE_COHORT,
+      },
+      tags: { devcycle_cohort: DEVCYCLE_COHORT },
+    },
   );
 
   // A 502 from the gateway means the downstream charge failed (payment error).
