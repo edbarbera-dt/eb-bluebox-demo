@@ -1,0 +1,16 @@
+{
+  "servers": {
+    "sprint-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "--registry",
+        "https://registry.npmjs.org",
+        "@dynatrace-oss/dynatrace-mcp-server@latest"
+      ],
+      "env": {
+        "DT_ENVIRONMENT": "https://rkj7350h.sprint.apps.dynatracelabs.com/",
+      },
+    },
+  }
+}

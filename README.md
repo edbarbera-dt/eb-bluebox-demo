@@ -71,7 +71,7 @@ GATEWAY_URL=http://localhost:8080 k6 run loadtest/baseline.js
 
 ## Expected failure (this is intentional)
 
-Under the `oversell` scenario:
+Under the `oversell` scenario, with DevCycle unconfigured or `fast-booking-path` serving `true`:
 
 - **Payment-service error rate climbs.** Concurrent bookings for the same seat produce two charge
   attempts for that seat in quick succession; the mock gateway declines the duplicate, and the payment
@@ -86,8 +86,8 @@ docker compose exec postgres psql -U demo -d tickets -c \
   "SELECT seat_id, COUNT(*) FROM bookings WHERE status='confirmed' GROUP BY seat_id HAVING COUNT(*) > 1;"
 ```
 
-The `baseline` scenario stays clean — no payment error spike, no double-booking — which is useful for a
-before/after story once the bug is fixed.
+The `baseline` scenario stays clean. With DevCycle serving `false`, the oversell scenario also stays clean,
+providing a controlled before/after comparison with the exact same traffic.
 
 > **Flash-sale semantics:** the error burst is front-loaded. Because the seat pool is tiny, the contested
 > seats sell out (and oversell) in the opening moments of the run — exactly like a flash sale. Reset
@@ -128,6 +128,21 @@ Setup:
 
 Metrics use delta temporality (`OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta`) —
 required for Bluebox ingest; cumulative metrics are rejected.
+
+## DevCycle incident containment
+
+The booking service can use DevCycle variable `fast-booking-path` to select between:
+
+- `true`: the intentionally unsafe optimistic path that produces the oversell incident;
+- `false`: a transaction plus row lock that safely rejects competing bookings.
+
+The oversell load test sends cohort `bluebox-demo`. DevCycle can target that cohort, while OpenTelemetry
+adds the evaluated value, reason, target ID, cohort, and selected booking path to booking spans. This lets
+Bluebox correlate the production symptom with flag state and source code before DevCycle disables the risky
+path without a redeploy.
+
+Full dashboard setup, manual configuration, rehearsal, reset, and talk track:
+**[DEVCYCLE_INSTRUCTIONS.md](DEVCYCLE_INSTRUCTIONS.md)**.
 
 Out of scope for this instrumentation pass (separate setup paths): browser RUM for `frontend`,
 AppSec, OneAgent deep host/process monitoring (already running on the deploy host — see
