@@ -46,10 +46,22 @@ public class ChargeController {
                     "gateway", gatewayResult
             ));
         } catch (RestClientResponseException e) {
+            // A 402 from the gateway is an expected business outcome (card declined /
+            // duplicate charge), not a server error. Surface it as a 402 so it is not
+            // counted as a failed request. Any other non-2xx / transport error is a
+            // genuine gateway problem and stays a 502.
+            if (e.getStatusCode() == HttpStatus.PAYMENT_REQUIRED) {
+                return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(Map.of(
+                        "status", "declined",
+                        "booking_id", req.booking_id(),
+                        "reason", "card_declined"
+                ));
+            }
+
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of(
                     "status", "failed",
                     "booking_id", req.booking_id(),
-                    "reason", "charge_declined"
+                    "reason", "gateway_error"
             ));
         }
     }
